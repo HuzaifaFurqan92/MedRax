@@ -136,7 +136,10 @@ class ThreadSafeFindingStore:
             assert self._check_rep()
 
     def get(self, call_id: str) -> Optional[ToolFinding]:
-        """The finding for ``call_id`` or None."""
+        """Look up a finding.
+
+        Ensures: the stored finding for ``call_id``, or None if absent.
+        """
         with self._lock:
             assert self._check_rep()
             result = self._by_id.get(call_id)
@@ -187,7 +190,10 @@ class AtomicCounter:
 
     @property
     def value(self) -> int:
-        """Current count."""
+        """Current count.
+
+        Ensures: equals the number of completed ``increment`` calls.
+        """
         with self._lock:
             assert self._check_rep()
             result = self._value
