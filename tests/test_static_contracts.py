@@ -23,3 +23,61 @@ def test_bug4_no_mutable_default_arguments_in_core():
     """BUG-4: initialize_agent(openai_kwargs={}) shared one dict across calls."""
     offenders = [o for p in CORE for o in _mutable_defaults(p)]
     assert offenders == []
+
+
+# ---- Week 4/11 meta-tests: enforce the course rules on the NEW modules themselves ----------
+NEW_MODULES = [ROOT / "medrax" / "domain.py", ROOT / "medrax" / "concurrency.py",
+               ROOT / "medrax" / "utils" / "validation.py"]
+
+
+def _public_defs(tree):
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if not node.name.startswith("_"):
+                yield node
+
+
+def test_every_public_function_documents_a_contract():
+    """Week 4: each public function/method states Requires and/or Ensures."""
+    missing = []
+    for path in NEW_MODULES:
+        for fn in _public_defs(ast.parse(path.read_text())):
+            doc = ast.get_docstring(fn) or ""
+            if "Requires" not in doc and "Ensures" not in doc:
+                missing.append(f"{path.name}:{fn.lineno} {fn.name}")
+    assert missing == []
+
+
+def _is_check_rep_assert(node):
+    return (isinstance(node, ast.Assert) and isinstance(node.test, ast.Call)
+            and isinstance(node.test.func, ast.Attribute) and node.test.func.attr == "_check_rep")
+
+
+def test_adt_public_methods_assert_check_rep_at_start_and_end():
+    """Week 11: every public method of an ADT calls ``assert self._check_rep()`` on entry and exit."""
+    problems, adts_seen = [], 0
+    for path in NEW_MODULES:
+        for cls in [n for n in ast.walk(ast.parse(path.read_text())) if isinstance(n, ast.ClassDef)]:
+            if not any(isinstance(n, ast.FunctionDef) and n.name == "_check_rep" for n in cls.body):
+                continue
+            adts_seen += 1
+            for fn in cls.body:
+                if not isinstance(fn, ast.FunctionDef) or fn.name.startswith("_") and not fn.name in ("__init__", "__len__"):
+                    continue
+                if any(isinstance(d, ast.Name) and d.id == "staticmethod" for d in fn.decorator_list):
+                    continue
+                asserts = [n for n in ast.walk(fn) if _is_check_rep_assert(n)]
+                needed = 1 if fn.name == "__init__" else 2  # constructor: rep does not exist on entry
+                if len(asserts) < needed:
+                    problems.append(f"{cls.name}.{fn.name}: {len(asserts)} _check_rep asserts")
+    assert adts_seen >= 3 and problems == []
+
+
+def test_tools_validate_their_input_path_inside_the_try_block():
+    """Boundary rule: tool _run() validates image_path first, within the error-returning try."""
+    for name in ("classification", "segmentation"):
+        tree = ast.parse((ROOT / "medrax" / "tools" / f"{name}.py").read_text())
+        run = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_run")
+        try_node = next(n for n in run.body if isinstance(n, ast.Try))
+        first = ast.unparse(try_node.body[0])
+        assert "validate_image_path" in first, f"{name}: first try-statement is {first!r}"

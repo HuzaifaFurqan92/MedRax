@@ -12,6 +12,8 @@ from langchain_core.callbacks import (
 )
 from langchain_core.tools import BaseTool
 
+from medrax.utils.validation import validate_image_path
+
 
 class ChestXRayInput(BaseModel):
     """Input for chest X-ray analysis tools. Only supports JPG or PNG images."""
@@ -105,10 +107,11 @@ class ChestXRayClassifierTool(BaseTool):
                                            (pathologies and their probabilities from 0 to 1)
                                            and any additional metadata.
 
-        Raises:
-            Exception: If there's an error processing the image or during classification.
+        Never raises: any failure (bad path, unreadable image, model error) is returned as
+        ``({"error": msg}, {"analysis_status": "failed", ...})``.
         """
         try:
+            validate_image_path(image_path)  # fail fast: clear error instead of a decoder traceback
             img = self._process_image(image_path)
 
             with torch.inference_mode():
