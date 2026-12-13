@@ -1,5 +1,0 @@
-E       AssertionError: assert ['main.py:61 ...lize_agent()'] == []
-E         
-E         Left contains one more item: 'main.py:61 initialize_agent()'
-E         Use -v to get more diff
-FAILED tests/test_static_contracts.py::test_bug4_no_mutable_default_arguments_in_core

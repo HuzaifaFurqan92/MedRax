@@ -1,3 +1,0 @@
-=========================== short test summary info ============================
-FAILED tests/test_agent_bugs.py::test_bug1_two_log_writes_in_same_second_do_not_overwrite
-1 failed in 0.35s
