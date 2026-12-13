@@ -2,6 +2,7 @@ import json
 import operator
 from pathlib import Path
 from dotenv import load_dotenv
+import uuid
 from datetime import datetime
 from typing import List, Dict, Any, TypedDict, Annotated, Optional
 
@@ -175,8 +176,9 @@ class Agent:
         if not self.log_tools:
             return
 
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = self.log_path / f"tool_calls_{timestamp}.json"
+        # microseconds + random suffix: unique even for several writes in one second
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        filename = self.log_path / f"tool_calls_{timestamp}_{uuid.uuid4().hex[:8]}.json"
 
         logs: List[ToolCallLog] = []
         for call in tool_calls:

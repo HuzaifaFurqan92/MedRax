@@ -1,0 +1,6 @@
+E                   AttributeError: 'ToolMessage' object has no attribute 'args'
+
+/usr/local/lib/python3.12/dist-packages/pydantic/main.py:1110: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_agent_bugs.py::test_bug1_two_log_writes_in_same_second_do_not_overwrite
+1 failed in 0.32s
