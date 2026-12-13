@@ -67,7 +67,7 @@ def initialize_agent(
     model="chatgpt-4o-latest",
     temperature=0.7,
     top_p=0.95,
-    openai_kwargs={},
+    openai_kwargs=None,
     playbook_path=None,
 ):
     """Initialize the MedRAX agent with specified tools and configuration.
@@ -81,13 +81,14 @@ def initialize_agent(
         model (str, optional): Model to use. Defaults to "chatgpt-4o-latest".
         temperature (float, optional): Temperature for the model. Defaults to 0.7.
         top_p (float, optional): Top P for the model. Defaults to 0.95.
-        openai_kwargs (dict, optional): Additional keyword arguments for OpenAI API, such as API key and base URL.
+        openai_kwargs (dict, optional): Defaults to None (empty). Additional keyword arguments for OpenAI API, such as API key and base URL.
         playbook_path (str, optional): Path to an ACE playbook (e.g. best_playbook.txt produced by
             experiments/ace_medrax) to append to the system prompt. Defaults to None (no playbook).
 
     Returns:
         Tuple[Agent, Dict[str, BaseTool]]: Initialized agent and dictionary of tool instances
     """
+    openai_kwargs = dict(openai_kwargs or {})  # fresh dict per call (BUG-4)
     prompts = load_prompts_from_file(prompt_file)
     prompt = prompts["MEDICAL_ASSISTANT"]
 
