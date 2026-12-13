@@ -1,0 +1,4 @@
+FAILED tests/test_agent_bugs.py::test_bug1_two_log_writes_in_same_second_do_not_overwrite
+FAILED tests/test_agent_bugs.py::test_bug2_failing_tool_does_not_crash_agent_loop
+FAILED tests/test_agent_bugs.py::test_bug3_has_tool_calls_rejects_empty_history_with_clear_error
+3 failed, 1 passed in 0.47s
