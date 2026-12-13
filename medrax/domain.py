@@ -13,13 +13,15 @@ Design notes
   (``assert self._check_rep()``; active unless Python runs with ``-O``, like
   Java's ``-ea``), and no method returns a reference to internal state.
 """
+
 from __future__ import annotations
 
 import copy
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, Dict, List, Mapping, Tuple
+from typing import Any
 
 __all__ = [
     "FindingStatus",
@@ -116,7 +118,7 @@ class ToolFinding:
         object.__setattr__(self, "args", deep_freeze(self.args))
         object.__setattr__(self, "status", FindingStatus(self.status))
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Ensures: a fresh JSON-ready dict; mutating it never affects ``self``."""
         return {
             "call_id": self.call_id,
@@ -127,7 +129,7 @@ class ToolFinding:
         }
 
     @staticmethod
-    def from_dict(data: Mapping[str, Any]) -> "ToolFinding":
+    def from_dict(data: Mapping[str, Any]) -> ToolFinding:
         """Requires: ``data`` has call_id, tool_name (and optionally args/content/status).
 
         Raises: ValueError if a required key is missing or a value is invalid.
@@ -159,8 +161,8 @@ class ReasoningStep:
     """
 
     label: str
-    findings: Tuple[ToolFinding, ...] = ()
-    children: Tuple["ReasoningStep", ...] = ()
+    findings: tuple[ToolFinding, ...] = ()
+    children: tuple[ReasoningStep, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.label, str) or not self.label.strip():
@@ -199,18 +201,18 @@ def count_findings(step: ReasoningStep) -> int:
     return len(step.findings) + sum(count_findings(c) for c in step.children)
 
 
-def flatten_findings(step: ReasoningStep) -> Tuple[ToolFinding, ...]:
+def flatten_findings(step: ReasoningStep) -> tuple[ToolFinding, ...]:
     """Pre-order flattening of all findings (own findings first, then children left-to-right).
 
     Ensures: ``len(result) == count_findings(step)``.
     """
-    out: List[ToolFinding] = list(step.findings)
+    out: list[ToolFinding] = list(step.findings)
     for child in step.children:
         out.extend(flatten_findings(child))
     return tuple(out)
 
 
-def trace_to_dict(step: ReasoningStep) -> Dict[str, Any]:
+def trace_to_dict(step: ReasoningStep) -> dict[str, Any]:
     """JSON-ready nested dict for the subtree. Ensures ``trace_from_dict`` inverts it."""
     return {
         "label": step.label,
@@ -270,7 +272,7 @@ class AnalysisSession:
             raise ValueError("image_path must be a non-blank string")
         self._question: str = question
         self._image_path: str = image_path
-        self._steps: List[ReasoningStep] = []
+        self._steps: list[ReasoningStep] = []
         assert self._check_rep()
 
     def _check_rep(self) -> bool:
@@ -317,21 +319,21 @@ class AnalysisSession:
         self._steps.append(step)
         assert self._check_rep()
 
-    def steps(self) -> Tuple[ReasoningStep, ...]:
+    def steps(self) -> tuple[ReasoningStep, ...]:
         """Ensures: a new tuple; changing it (impossible) or the session never affects the other."""
         assert self._check_rep()
         result = tuple(self._steps)
         assert self._check_rep()
         return result
 
-    def findings(self) -> Tuple[ToolFinding, ...]:
+    def findings(self) -> tuple[ToolFinding, ...]:
         """All findings in pre-order across steps. Ensures: unique ``call_id`` values."""
         assert self._check_rep()
         result = self._all_findings()
         assert self._check_rep()
         return result
 
-    def findings_for(self, tool_name: str) -> Tuple[ToolFinding, ...]:
+    def findings_for(self, tool_name: str) -> tuple[ToolFinding, ...]:
         """Findings produced by the tool ``tool_name``.
 
         Ensures: a (possibly empty) tuple, in session order, all with ``tool_name`` equal to the argument.
@@ -351,7 +353,7 @@ class AnalysisSession:
         assert self._check_rep()
         return result
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Ensures: a fresh JSON-ready deep copy; mutating it never affects the session."""
         assert self._check_rep()
         result = {
@@ -363,7 +365,7 @@ class AnalysisSession:
         return result
 
     @staticmethod
-    def from_dict(data: Mapping[str, Any]) -> "AnalysisSession":
+    def from_dict(data: Mapping[str, Any]) -> AnalysisSession:
         """Inverse of ``to_dict``.
 
         Requires: ``data`` has "question" and "image_path" and valid "steps".
@@ -379,5 +381,5 @@ class AnalysisSession:
         return session
 
     # -- private helper (no invariant assertion: used *by* _check_rep callers) --
-    def _all_findings(self) -> Tuple[ToolFinding, ...]:
+    def _all_findings(self) -> tuple[ToolFinding, ...]:
         return tuple(f for s in self._steps for f in flatten_findings(s))

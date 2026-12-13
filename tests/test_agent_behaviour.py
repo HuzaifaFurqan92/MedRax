@@ -71,3 +71,15 @@ def test_default_is_sequential_for_backward_compatibility(tmp_path):
 def test_invalid_max_workers_rejected_at_construction(tmp_path, bad):
     with pytest.raises(ValueError):
         Agent(FakeModel([]), tools=[], log_dir=str(tmp_path), max_workers=bad)
+
+
+def test_has_tool_calls_is_false_for_a_non_ai_last_message(tmp_path):
+    agent = Agent(FakeModel([]), tools=[], log_dir=str(tmp_path))
+    assert agent.has_tool_calls({"messages": [HumanMessage(content="hi")]}) is False
+    assert agent.has_tool_calls({"messages": [AIMessage(content="no tools")]}) is False
+
+
+def test_execute_tools_rejects_non_ai_last_message(tmp_path):
+    agent = Agent(FakeModel([]), tools=[], log_dir=str(tmp_path))
+    with pytest.raises(ValueError):
+        agent.execute_tools({"messages": [HumanMessage(content="hi")]})

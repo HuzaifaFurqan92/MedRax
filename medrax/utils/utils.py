@@ -47,7 +47,7 @@ def load_prompts_from_file(file_path: str) -> Dict[str, str]:
 
     prompts = {}
     current_prompt = None
-    current_content = []
+    current_content: List[str] = []
 
     with open(file_path, "r") as file:
         for line in file:
