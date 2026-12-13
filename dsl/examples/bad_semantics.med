@@ -1,0 +1,10 @@
+// Deliberate semantic errors for CLI demonstration
+experiment bad_semantics_demo {
+    device cpu;
+    use segmentation quantize 4bit;
+    use grounding;
+    skip grounding;
+    expect overall >= 1.5;
+    ask "Check nodule" on "notes.txt";
+}
+
