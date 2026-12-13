@@ -4,17 +4,18 @@ Specification summary (see each method for its own Requires / Ensures):
     The graph alternates ``process`` (ask the model) and ``execute`` (run the tool
     calls the model requested) until the model answers without tool calls.
 """
+
 import json
 import logging
 import operator
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Any, Dict, List, Optional, TypedDict
+from typing import Annotated, Any, TypedDict
 
 from dotenv import load_dotenv
-from langchain_core.language_models import BaseLanguageModel
-from langchain_core.messages import AnyMessage, SystemMessage, ToolMessage
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, AnyMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool
 from langgraph.graph import END, StateGraph
 
@@ -50,7 +51,7 @@ class AgentState(TypedDict):
         messages: Conversation so far; ``operator.add`` makes LangGraph append new messages.
     """
 
-    messages: Annotated[List[AnyMessage], operator.add]
+    messages: Annotated[list[AnyMessage], operator.add]
 
 
 class Agent:
@@ -70,14 +71,14 @@ class Agent:
 
     def __init__(
         self,
-        model: BaseLanguageModel,
-        tools: List[BaseTool],
+        model: BaseChatModel,
+        tools: list[BaseTool],
         checkpointer: Any = None,
         system_prompt: str = "",
         log_tools: bool = True,
-        log_dir: Optional[str] = "logs",
+        log_dir: str | None = "logs",
         parallel_tools: bool = False,
-        max_workers: Optional[int] = None,
+        max_workers: int | None = None,
     ):
         """Build the agent.
 
@@ -113,7 +114,7 @@ class Agent:
         self.tools = {t.name: t for t in tools}
         self.model = model.bind_tools(tools)
 
-    def process_request(self, state: AgentState) -> Dict[str, List[AnyMessage]]:
+    def process_request(self, state: AgentState) -> dict[str, list[AnyMessage]]:
         """Ask the model for its next message.
 
         Requires: ``state["messages"]`` is a list of messages (may be empty only if the model accepts it).
@@ -128,25 +129,30 @@ class Agent:
     def has_tool_calls(self, state: AgentState) -> bool:
         """Does the latest message request tools?
 
-        Requires: ``state["messages"]`` is non-empty and its last item has ``tool_calls``.
-        Ensures: True iff the last message contains at least one tool call.
+        Requires: ``state["messages"]`` is non-empty.
+        Ensures: True iff the last message is an AI message containing at least one tool call
+            (a non-AI last message cannot request tools, so the answer is False).
         Raises: ValueError if the history is empty.
         """
         if not state["messages"]:
             raise ValueError("state must contain at least one message")
         response = state["messages"][-1]
-        return len(response.tool_calls) > 0
+        return isinstance(response, AIMessage) and len(response.tool_calls) > 0
 
-    def execute_tools(self, state: AgentState) -> Dict[str, List[ToolMessage]]:
+    def execute_tools(self, state: AgentState) -> dict[str, list[ToolMessage]]:
         """Run the tool calls requested by the last message.
 
-        Requires: the last message has ``tool_calls`` with unique, non-blank ids.
+        Requires: the last message is an AI message with ``tool_calls`` with unique, non-blank ids.
         Ensures: one ``ToolMessage`` per call, in call order. An unknown tool yields
             "invalid tool, please retry"; a tool that raises yields a "tool error (...)"
             message instead of aborting the run. With ``log_tools`` a JSON log is written.
         """
-        requested = state["messages"][-1].tool_calls
-        calls = [ToolCall(call_id=c["id"], name=c["name"], args=c["args"]) for c in requested]
+        last = state["messages"][-1]
+        if not isinstance(last, AIMessage):
+            raise ValueError("execute_tools requires the last message to be an AIMessage")
+        calls = [
+            ToolCall(call_id=c["id"] or "", name=c["name"], args=c["args"]) for c in last.tool_calls
+        ]
         for call in calls:
             logger.info("Executing tool: %s %s", call.name, dict(call.args))
 
@@ -157,7 +163,9 @@ class Agent:
         results = []
         for finding in findings:
             if finding.status.value != "ok":
-                logger.warning("tool %s -> %s: %s", finding.tool_name, finding.status.value, finding.content)
+                logger.warning(
+                    "tool %s -> %s: %s", finding.tool_name, finding.status.value, finding.content
+                )
             results.append(
                 ToolMessage(
                     tool_call_id=finding.call_id,
@@ -171,7 +179,7 @@ class Agent:
         logger.info("Returning to model processing")
         return {"messages": results}
 
-    def _save_tool_calls(self, tool_calls: List[ToolMessage]) -> None:
+    def _save_tool_calls(self, tool_calls: list[ToolMessage]) -> None:
         """Write ``tool_calls`` to a new JSON file.
 
         Requires: each item is a ToolMessage (its ``additional_kwargs["args"]`` holds the call args).
@@ -184,7 +192,7 @@ class Agent:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         filename = self.log_path / f"tool_calls_{timestamp}_{uuid.uuid4().hex[:8]}.json"
 
-        logs: List[ToolCallLog] = []
+        logs: list[ToolCallLog] = []
         for call in tool_calls:
             logs.append(
                 ToolCallLog(

@@ -14,16 +14,24 @@ Thread-safety argument
   held while calling foreign code, so every public method is one critical
   section (linearisable) and no lock-ordering deadlock is possible.
 """
+
 from __future__ import annotations
 
 import threading
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
+from typing import Any
 
 from medrax.domain import FindingStatus, ToolFinding, deep_freeze, deep_thaw
 
-__all__ = ["ToolCall", "invoke_tool_call", "run_tool_calls", "ThreadSafeFindingStore", "AtomicCounter"]
+__all__ = [
+    "ToolCall",
+    "invoke_tool_call",
+    "run_tool_calls",
+    "ThreadSafeFindingStore",
+    "AtomicCounter",
+]
 
 INVALID_TOOL_MESSAGE = "invalid tool, please retry"  # same text the original agent returned
 
@@ -60,13 +68,19 @@ def invoke_tool_call(tools: Mapping[str, Any], call: ToolCall) -> ToolFinding:
     """
     tool = tools.get(call.name)
     if tool is None:
-        return ToolFinding(call.call_id, call.name, call.args, INVALID_TOOL_MESSAGE,
-                           FindingStatus.INVALID_TOOL)
+        return ToolFinding(
+            call.call_id, call.name, call.args, INVALID_TOOL_MESSAGE, FindingStatus.INVALID_TOOL
+        )
     try:
         result = tool.invoke(deep_thaw(call.args))
     except Exception as exc:  # noqa: BLE001 - boundary: a failing tool must not end the run
-        return ToolFinding(call.call_id, call.name, call.args,
-                           f"tool error ({type(exc).__name__}): {exc}", FindingStatus.ERROR)
+        return ToolFinding(
+            call.call_id,
+            call.name,
+            call.args,
+            f"tool error ({type(exc).__name__}): {exc}",
+            FindingStatus.ERROR,
+        )
     return ToolFinding(call.call_id, call.name, call.args, str(result), FindingStatus.OK)
 
 
@@ -75,8 +89,8 @@ def run_tool_calls(
     calls: Sequence[ToolCall],
     *,
     parallel: bool = False,
-    max_workers: Optional[int] = None,
-) -> Tuple[ToolFinding, ...]:
+    max_workers: int | None = None,
+) -> tuple[ToolFinding, ...]:
     """Execute ``calls`` and return one finding per call, **in input order**.
 
     Requires: call ids are unique; ``max_workers`` is None or >= 1.
@@ -111,7 +125,7 @@ class ThreadSafeFindingStore:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._by_id: Dict[str, ToolFinding] = {}
+        self._by_id: dict[str, ToolFinding] = {}
         with self._lock:
             assert self._check_rep()
 
@@ -135,7 +149,7 @@ class ThreadSafeFindingStore:
             self._by_id[finding.call_id] = finding
             assert self._check_rep()
 
-    def get(self, call_id: str) -> Optional[ToolFinding]:
+    def get(self, call_id: str) -> ToolFinding | None:
         """Look up a finding.
 
         Ensures: the stored finding for ``call_id``, or None if absent.
@@ -146,7 +160,7 @@ class ThreadSafeFindingStore:
             assert self._check_rep()
             return result
 
-    def snapshot(self) -> Tuple[ToolFinding, ...]:
+    def snapshot(self) -> tuple[ToolFinding, ...]:
         """Ensures: an immutable consistent copy, in insertion order."""
         with self._lock:
             assert self._check_rep()
