@@ -1,0 +1,2 @@
+FAILED tests/test_agent_bugs.py::test_bug1_two_log_writes_in_same_second_do_not_overwrite
+1 failed, 3 passed in 0.37s
