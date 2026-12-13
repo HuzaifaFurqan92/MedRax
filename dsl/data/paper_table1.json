@@ -1,0 +1,11 @@
+{
+  "_source": "Reported MedRAX (GPT-4o) ChestAgentBench accuracy (as fractions) from Fallahpour et al. (ICML 2025, arXiv:2502.02673), Table 1. These are the paper's reported numbers, not measurements from this project.",
+  "detection": 0.641,
+  "classification": 0.629,
+  "localization": 0.636,
+  "comparison": 0.618,
+  "relationship": 0.631,
+  "diagnosis": 0.625,
+  "characterization": 0.640,
+  "overall": 0.631
+}

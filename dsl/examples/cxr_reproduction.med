@@ -1,0 +1,27 @@
+// MedScript configuration matching MedRAX (ICML 2025, arXiv:2502.02673)
+experiment medrax_paper_setup {
+    model "gpt-4o" temperature 0.2;
+    device cuda;
+    weights "/model-weights";
+    use classifier;
+    use segmentation;
+    use vqa;
+    use llava_med quantize 8bit;
+    use grounding quantize 8bit;
+    use report_gen;
+    skip synthesis;
+    when vram < 16 and ram <= 32 then skip grounding;
+    when vram < 12 then quantize llava_med 4bit;
+    benchmark chestagentbench cases 20;
+    categories detection, localization, classification, comparison, characterization, relationship, diagnosis;
+    retries 3;
+    timeout 120;
+    report "results/cxr_report.json";
+    log_prefix medscript_run;
+    ask "Is there a pleural effusion? Where is it located?" on "sample_cxr.png";
+    expect overall >= 0.60;
+    expect detection >= 0.60;
+    expect classification >= 0.60;
+    expect localization >= 0.60;
+    expect diagnosis >= 0.60;
+}
