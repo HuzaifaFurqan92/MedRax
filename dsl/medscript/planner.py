@@ -1,6 +1,8 @@
 """Hardware-aware execution planner for MedScript."""
 from __future__ import annotations
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from . import ast as A
 
 
@@ -18,7 +20,7 @@ class ExecutionPlan:
     device: str
     weights: str
     tools: tuple[str, ...]
-    quant_map: dict[str, str]
+    quant_map: Mapping[str, str]
     benchmark: str | None
     cases: int
     categories: tuple[str, ...]
@@ -30,7 +32,12 @@ class ExecutionPlan:
     log_prefix: str
     notes: tuple[str, ...] = field(default_factory=tuple)
 
+    def __post_init__(self) -> None:
+        """Freeze ``quant_map``: store a read-only copy so the plan is truly immutable (BUG-5)."""
+        object.__setattr__(self, "quant_map", MappingProxyType(dict(self.quant_map)))
+
     def quantization(self) -> dict[str, str]:
+        """Return a fresh mutable copy of the quantization map (callers cannot alter the plan)."""
         return dict(self.quant_map)
 
 
