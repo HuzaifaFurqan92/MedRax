@@ -20,8 +20,8 @@ def test_bug1_two_log_writes_in_same_second_do_not_overwrite(tmp_path, monkeypat
     """BUG-1: log filename had 1-second resolution, so a 2nd write overwrote the 1st."""
     monkeypatch.setattr(agent_module, "datetime", FrozenDatetime)
     agent = _agent(tmp_path)
-    m1 = ToolMessage(tool_call_id="a", name="t", content="first")
-    m2 = ToolMessage(tool_call_id="b", name="t", content="second")
+    m1 = ToolMessage(tool_call_id="a", name="t", content="first", args={})
+    m2 = ToolMessage(tool_call_id="b", name="t", content="second", args={})
     agent._save_tool_calls([m1])
     agent._save_tool_calls([m2])
     files = sorted((tmp_path / "logs").glob("tool_calls_*.json"))
