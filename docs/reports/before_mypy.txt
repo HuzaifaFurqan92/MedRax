@@ -1,0 +1,3 @@
+medrax/agent/agent.py:186: error: "ToolMessage" has no attribute "args"  [attr-defined]
+medrax/agent/agent.py:190: error: Argument 1 to "append" of "list" has incompatible type "dict[str, Any]"; expected "ToolCallLog"  [arg-type]
+Found 24 errors in 2 files (checked 4 source files)
