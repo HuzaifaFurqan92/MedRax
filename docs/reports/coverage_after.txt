@@ -22,4 +22,4 @@ medrax/concurrency.py                        105      3    97%
 medrax/domain.py                             166     14    92%
 medrax/utils/validation.py                    32      0   100%
 TOTAL                                       2214    181    92%
-188 passed in 3.60s
+189 passed in 3.02s
