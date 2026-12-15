@@ -16,7 +16,11 @@ class EvalOutcome:
 
 
 def load_results(path: str) -> dict[str, float]:
-    """Load JSON dictionary of benchmark metric -> score (ignoring _metadata keys)."""
+    """Load JSON dictionary of benchmark metric -> score (ignoring _metadata keys).
+
+    Requires: ``path`` names a JSON object whose non-underscore values are numeric.
+    Ensures: a plain dict metric -> float. Raises OSError / ValueError for unreadable or malformed files.
+    """
     data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     return {str(k): float(v) for k, v in data.items() if not str(k).startswith("_")}
 
@@ -31,7 +35,11 @@ def _check(actual: float, op: str, threshold: float) -> bool:
 
 
 def evaluate(p: ExecutionPlan, results: dict[str, float] | None) -> list[EvalOutcome]:
-    """Evaluate all expect rules in ExecutionPlan against benchmark results."""
+    """Evaluate all expect rules in ExecutionPlan against benchmark results.
+
+    Requires: ``results`` is None or a mapping metric -> score.
+    Ensures: one outcome per expectation, in order: PASS / FAIL, or NOT EVALUATED when the metric is absent.
+    """
     outcomes: list[EvalOutcome] = []
     for ex in p.expectations:
         if results is None or ex.metric not in results:

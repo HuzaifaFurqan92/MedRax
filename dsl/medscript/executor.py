@@ -32,7 +32,7 @@ class Backend(Protocol):
     """Anything that can answer one case (a MedRAX agent, a scripted stub, ...)."""
 
     def answer(self, case: CaseTelemetry) -> str:
-        """Return the predicted answer text for ``case`` (may raise on failure)."""
+        """Requires: ``case`` is a CaseTelemetry. Ensures: returns the predicted answer text; may raise on failure."""
         ...
 
 

@@ -26,15 +26,23 @@ def test_bug4_no_mutable_default_arguments_in_core():
 
 
 # ---- Week 4/11 meta-tests: enforce the course rules on the NEW modules themselves ----------
+DSL = ROOT / "dsl" / "medscript"
 NEW_MODULES = [ROOT / "medrax" / "domain.py", ROOT / "medrax" / "concurrency.py",
-               ROOT / "medrax" / "utils" / "validation.py"]
+               ROOT / "medrax" / "utils" / "validation.py"] + [
+    DSL / f"{n}.py" for n in ("planner", "evaluator", "mock_agent", "emitter", "validator", "parser",
+                              "telemetry", "ledger", "executor", "backends")]
 
 
 def _public_defs(tree):
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if not node.name.startswith("_"):
-                yield node
+    """Public module-level functions and public methods of public classes (ANTLR visitor
+    overrides live in the private class ``_ASTBuilder`` and are excluded on purpose)."""
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
+            yield node
+        elif isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
+            for item in node.body:
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and not item.name.startswith("_"):
+                    yield item
 
 
 def test_every_public_function_documents_a_contract():

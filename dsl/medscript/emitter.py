@@ -17,7 +17,11 @@ TOOL_CLASS_MAP = {
 
 
 def emit_python(p: ExecutionPlan) -> str:
-    """Emit a MedRAX launcher script verified against bowang-lab/MedRAX README.md & main.py."""
+    """Emit a MedRAX launcher script verified against bowang-lab/MedRAX README.md & main.py.
+
+    Requires: ``p`` is an ExecutionPlan.
+    Ensures: valid Python source listing only tools known to TOOL_CLASS_MAP; ``p`` is not modified.
+    """
     tool_classes = [TOOL_CLASS_MAP[t] for t in p.tools if t in TOOL_CLASS_MAP]
     tools_repr = ", ".join(f'"{cls}"' for cls in tool_classes)
     q_map = p.quantization()
@@ -53,7 +57,10 @@ def emit_python(p: ExecutionPlan) -> str:
 
 
 def emit_benchmark_flags(p: ExecutionPlan) -> str:
-    """Emit CLI flags for MedRAX quickstart.py (verified against README.md)."""
+    """Emit CLI flags for MedRAX quickstart.py (verified against README.md).
+
+    Requires: ``p`` is an ExecutionPlan. Ensures: one line of space-separated flags.
+    """
     return (
         f"--model {p.model} --temperature {p.temperature} "
         f"--max-cases {p.cases} --log-prefix {p.log_prefix} --use-urls"
