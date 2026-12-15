@@ -1,0 +1,13 @@
+// Offline pipeline demo for the live engine. Data is SYNTHETIC: it demonstrates the machinery,
+// it is not a MedRAX accuracy result.
+experiment live_demo {
+    model "gpt-4o" temperature 0.0;
+    use classifier;
+    benchmark chestagentbench cases 12;
+    categories detection, classification, diagnosis;
+    retries 1;
+    timeout 30;
+    expect overall >= 0.50;
+    expect detection >= 0.50;
+    expect diagnosis >= 0.90;
+}
