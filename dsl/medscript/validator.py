@@ -10,7 +10,12 @@ VALID_IMAGE_EXTS = frozenset({".png", ".jpg", ".jpeg", ".dcm", ".dicom"})
 
 
 def validate(exp: A.Experiment) -> list[Diagnostic]:
-    """Validate semantic rules and return a list of Diagnostics."""
+    """Validate semantic rules and return a list of Diagnostics.
+
+    Requires: ``exp`` is a parsed Experiment.
+    Ensures: every diagnostic has a stable code, severity ("error"/"warning") and source line;
+        the experiment is valid for planning iff ``errors(result)`` is empty. ``exp`` is not modified.
+    """
     diags: list[Diagnostic] = []
 
     models = [s for s in exp.statements if isinstance(s, A.ModelRule)]
@@ -92,5 +97,8 @@ def validate(exp: A.Experiment) -> list[Diagnostic]:
 
 
 def errors(diags: list[Diagnostic]) -> list[Diagnostic]:
-    """Return only error-severity diagnostics."""
+    """Filter diagnostics.
+
+    Ensures: the sub-list (order preserved) of diagnostics whose severity is "error".
+    """
     return [d for d in diags if d.severity == "error"]

@@ -1,6 +1,6 @@
 """Hardware-aware execution planner for MedScript."""
 from __future__ import annotations
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from . import ast as A
@@ -37,7 +37,10 @@ class ExecutionPlan:
         object.__setattr__(self, "quant_map", MappingProxyType(dict(self.quant_map)))
 
     def quantization(self) -> dict[str, str]:
-        """Return a fresh mutable copy of the quantization map (callers cannot alter the plan)."""
+        """Quantization settings per tool.
+
+        Ensures: a fresh mutable dict equal to ``quant_map``; mutating it never affects the plan.
+        """
         return dict(self.quant_map)
 
 
@@ -50,7 +53,34 @@ def _eval_cmp(lhs: float, op: str, rhs: float) -> bool:
     raise ValueError(f"Unknown operator: {op}")
 
 
+def conditions_hold(conds: Sequence[A.Comparison], env: Environment) -> bool | None:
+    """Evaluate a conjunction of resource comparisons (``vram``/``ram`` op number) recursively.
+
+    Requires: every item has ``field`` ("vram" or "ram"), a valid operator ``op`` and ``value``.
+    Ensures: True if every comparison holds (so also for an empty conjunction); None if any
+        referenced resource is unknown in ``env`` (unknown dominates, wherever it occurs);
+        otherwise False. Equals the original iterative loop on all inputs.
+    Termination: each call recurses on ``conds[1:]`` which is strictly shorter, so recursion
+        ends at the base case ``len(conds) == 0``; depth equals ``len(conds)`` (small in
+        practice; Python's limit allows several hundred).
+    """
+    if not conds:                       # base case
+        return True
+    head, rest = conds[0], conds[1:]
+    tail = conditions_hold(rest, env)   # recursive case on a strictly smaller problem
+    value = env.vram_gb if head.field == "vram" else env.ram_gb
+    if value is None or tail is None:
+        return None
+    return _eval_cmp(value, head.op, head.value) and tail
+
+
 def plan(exp: A.Experiment, env: Environment | None = None) -> ExecutionPlan:
+    """Turn a validated Experiment into an immutable ExecutionPlan for the given hardware.
+
+    Requires: ``exp`` passed ``validate`` without errors; ``env`` is None (unknown hardware) or an Environment.
+    Ensures: statements apply in source order (later rules override earlier ones); a ``when`` rule
+        whose resources are unknown adds a note and changes nothing; the result never aliases ``exp``.
+    """
     env = env or Environment()
     model = "chatgpt-4o-latest"
     temperature = 0.7
@@ -105,18 +135,10 @@ def plan(exp: A.Experiment, env: Environment | None = None) -> ExecutionPlan:
         elif isinstance(stmt, A.LogPrefixRule):
             log_prefix = stmt.prefix
         elif isinstance(stmt, A.WhenRule):
-            unknown = False
-            matched = True
-            for cond in stmt.conditions:
-                val = env.vram_gb if cond.field == "vram" else env.ram_gb
-                if val is None:
-                    unknown = True
-                    break
-                if not _eval_cmp(val, cond.op, cond.value):
-                    matched = False
-            if unknown:
+            holds = conditions_hold(stmt.conditions, env)
+            if holds is None:
                 notes.append(f"Line {stmt.line}: when rule not evaluated (resource unknown).")
-            elif matched:
+            elif holds:
                 if isinstance(stmt.action, A.SkipAction):
                     if stmt.action.tool in tools:
                         tools.remove(stmt.action.tool)

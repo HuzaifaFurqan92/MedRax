@@ -23,7 +23,11 @@ class RouteStep:
 
 
 def route(p: ExecutionPlan, query: str) -> list[RouteStep]:
-    """Select active tools from ExecutionPlan matching keywords in query."""
+    """Select active tools from ExecutionPlan matching keywords in query.
+
+    Requires: ``query`` is a str. Ensures: a non-empty list; only tools active in ``p`` appear;
+        the single step ``(none)`` is returned when nothing matches.
+    """
     q_low = query.lower()
     steps: list[RouteStep] = []
     for tool in p.tools:

@@ -130,12 +130,21 @@ def _parse_raw(text: str):
 
 
 def parse(text: str) -> A.Experiment:
-    """Parse MedScript source using the ANTLR4-generated parser and AST visitor."""
+    """Parse MedScript source using the ANTLR4-generated parser and AST visitor.
+
+    Requires: ``text`` is a str of MedScript source.
+    Ensures: returns an immutable ``Experiment`` AST whose statements keep source order.
+    Raises: MedScriptSyntaxError (never a raw ANTLR exception) for any lexical or syntax error.
+    """
     _, tree = _parse_raw(text)
     return _ASTBuilder().visit(tree)
 
 
 def parse_tree_str(text: str) -> str:
-    """Return the ANTLR4 concrete parse tree in S-expression form."""
+    """Return the ANTLR4 concrete parse tree in S-expression form.
+
+    Requires: ``text`` is MedScript source. Ensures: a non-empty string.
+    Raises: MedScriptSyntaxError on syntax errors.
+    """
     parser, tree = _parse_raw(text)
     return tree.toStringTree(recog=parser)
