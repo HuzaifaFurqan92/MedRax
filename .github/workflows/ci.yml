@@ -1,0 +1,25 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install light dependencies (no torch/GPU needed for these tests)
+        run: pip install pytest pytest-cov ruff mypy langgraph langchain-core pydantic python-dotenv antlr4-python3-runtime==4.13.2
+      - name: Lint (pinned ruff.toml) on the modules owned by this project
+        run: >
+          ruff check --config ruff.toml medrax/agent medrax/domain.py medrax/concurrency.py
+          medrax/utils/validation.py dsl/medscript/telemetry.py dsl/medscript/ledger.py
+          dsl/medscript/executor.py dsl/medscript/backends.py
+      - name: Static types
+        run: |
+          mypy medrax/agent medrax/utils medrax/domain.py medrax/concurrency.py --ignore-missing-imports
+          mypy dsl/medscript/telemetry.py dsl/medscript/ledger.py dsl/medscript/executor.py dsl/medscript/backends.py --ignore-missing-imports --explicit-package-bases --follow-imports=silent
+      - name: Tests (ACE experiment tests need the full environment and are skipped here)
+        env:
+          PYTHONPATH: ".:dsl"
+        run: pytest tests dsl/tests --ignore=tests/test_ace_medrax.py --cov=medrax.domain --cov=medrax.concurrency --cov=medrax.agent.agent --cov=medscript -q
