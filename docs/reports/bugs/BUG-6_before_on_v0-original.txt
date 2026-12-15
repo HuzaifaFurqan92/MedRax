@@ -1,0 +1,4 @@
+E       AssertionError: assert ['grounding.py:251'] == []
+E         
+E         Left contains one more item: 'grounding.py:251'
+E         Use -v to get more diff

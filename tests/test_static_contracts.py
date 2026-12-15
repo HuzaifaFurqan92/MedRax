@@ -89,3 +89,19 @@ def test_tools_validate_their_input_path_inside_the_try_block():
         try_node = next(n for n in run.body if isinstance(n, ast.Try))
         first = ast.unparse(try_node.body[0])
         assert "validate_image_path" in first, f"{name}: first try-statement is {first!r}"
+
+
+def test_bug6_arun_never_passes_run_manager_positionally_into_run():
+    """BUG-6: XRayPhraseGroundingTool._arun called self._run(image_path, phrase, run_manager);
+    _run's 3rd positional parameter is max_new_tokens, so an async call got a callback manager
+    where an int was expected. Static check (the tools cannot be imported without torch)."""
+    offenders = []
+    for path in sorted((ROOT / "medrax" / "tools").glob("*.py")):
+        tree = ast.parse(path.read_text())
+        for fn in [n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == "_arun"]:
+            for call in [n for n in ast.walk(fn) if isinstance(n, ast.Call)]:
+                f = call.func
+                if isinstance(f, ast.Attribute) and f.attr == "_run":
+                    if any(isinstance(a, ast.Name) and a.id == "run_manager" for a in call.args):
+                        offenders.append(f"{path.name}:{call.lineno}")
+    assert offenders == []

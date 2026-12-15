@@ -248,4 +248,4 @@ class XRayPhraseGroundingTool(BaseTool):
         run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
     ) -> Tuple[Dict[str, Any], Dict]:
         """Asynchronous version of _run."""
-        return self._run(image_path, phrase, run_manager)
+        return self._run(image_path, phrase, run_manager=run_manager)
