@@ -1,7 +1,5 @@
-import os
 import json
-from typing import Dict, List, Optional
-
+import os
 
 PLAYBOOK_HEADER = (
     "\n\n## Playbook\n"
@@ -10,7 +8,7 @@ PLAYBOOK_HEADER = (
 )
 
 
-def add_playbook_to_prompt(system_prompt: str, playbook: Optional[str]) -> str:
+def add_playbook_to_prompt(system_prompt: str, playbook: str | None) -> str:
     """
     Append a learned ACE playbook (see experiments/ace_medrax) to a system prompt.
 
@@ -29,7 +27,7 @@ def add_playbook_to_prompt(system_prompt: str, playbook: Optional[str]) -> str:
     return system_prompt + PLAYBOOK_HEADER + playbook.strip()
 
 
-def load_prompts_from_file(file_path: str) -> Dict[str, str]:
+def load_prompts_from_file(file_path: str) -> dict[str, str]:
     """
     Load multiple prompts from a file.
 
@@ -47,9 +45,9 @@ def load_prompts_from_file(file_path: str) -> Dict[str, str]:
 
     prompts = {}
     current_prompt = None
-    current_content: List[str] = []
+    current_content: list[str] = []
 
-    with open(file_path, "r") as file:
+    with open(file_path) as file:
         for line in file:
             line = line.strip()
             if line.startswith("[") and line.endswith("]"):
@@ -66,7 +64,7 @@ def load_prompts_from_file(file_path: str) -> Dict[str, str]:
     return prompts
 
 
-def load_tool_prompts(tools: List[str], tools_json_path: str) -> str:
+def load_tool_prompts(tools: list[str], tools_json_path: str) -> str:
     """
     Load prompts for specified tools from the tools.json file.
 
@@ -83,7 +81,7 @@ def load_tool_prompts(tools: List[str], tools_json_path: str) -> str:
     if not os.path.exists(tools_json_path):
         raise FileNotFoundError(f"Tools JSON file not found: {tools_json_path}")
 
-    with open(tools_json_path, "r") as file:
+    with open(tools_json_path) as file:
         tools_data = json.load(file)
 
     tool_prompts = []
@@ -103,7 +101,7 @@ def load_tool_prompts(tools: List[str], tools_json_path: str) -> str:
 def load_system_prompt(
     system_prompts_file: str,
     system_prompt_type: str,
-    tools: List[str],
+    tools: list[str],
     tools_json_path: str,
 ) -> str:
     """
