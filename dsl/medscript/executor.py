@@ -5,7 +5,7 @@ Concurrency design (both course models):
       ``queue.Queue``; N ``CaseWorker`` threads consume it (back-pressure via ``maxsize``);
     * shared memory: workers record into one ``RunLedger`` guarded by a lock.
 Deadlock-freedom argument: workers only ever block on ``queue.get``; a worker never exits
-before it receives its sentinel, and failures inside a worker are caught per item, so the
+before it receives its sentinel, and *any* failure inside a worker (even a BaseException) is caught per item, so the
 queue is always drained and the producer's ``put`` always completes; the producer sends
 exactly ``workers`` sentinels in a ``finally`` block, so every worker terminates.
 """
@@ -74,6 +74,9 @@ def _process(case: CaseTelemetry, backend: Backend, plan: ExecutionPlan,
             last_error = f"{type(exc).__name__}: {exc}"
             continue
         elapsed = clock() - t0
+        if not isinstance(answer, str):
+            last_error = f"backend returned {type(answer).__name__}, expected str"
+            continue
         if elapsed > plan.timeout_sec:  # post-hoc: Python threads cannot be pre-empted safely
             last_error = f"timeout: {elapsed:.1f}s > {plan.timeout_sec}s"
             continue
@@ -144,7 +147,7 @@ def run_live(
                 return
             try:
                 ledger.record(_process(item, backend, plan, clock))
-            except Exception as exc:  # noqa: BLE001 - keep draining so the producer never blocks
+            except BaseException as exc:  # noqa: BLE001 - keep draining so the producer never blocks
                 with failures_lock:
                     failures.append(exc)
 

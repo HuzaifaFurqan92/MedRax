@@ -1,0 +1,17 @@
+{"case_id": "demo-001", "category": "detection", "question": "[synthetic] detection question 1?", "image_path": "synthetic/demo-001.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-006", "category": "classification", "question": "[synthetic] classification question 1?", "image_path": "synthetic/demo-006.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-010", "category": "diagnosis", "question": "[synthetic] diagnosis question 1?", "image_path": "synthetic/demo-010.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-010", "category": "diagnosis", "question": "[synthetic] diagnosis question 1?", "image_path": "synthetic/demo-010.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-013", "category": "localization", "question": "[synthetic] localization question 1?", "image_path": "synthetic/demo-013.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-002", "category": "detection", "question": "[synthetic] detection question 2?", "image_path": "synthetic/demo-002.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-007", "category": "classification", "question": "[synthetic] classification question 2?", "image_path": "synthetic/demo-007.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-011", "category": "diagnosis", "question": "[synthetic] diagnosis question 2?", "image_path": "synthetic/demo-011.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-014", "category": "localization", "question": "[synthetic] localization question 2?", "image_path": "synthetic/demo-014.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-003", "category": "detection", "question": "[synthetic] detection question 3?", "image_path": "synthetic/demo-003.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-008", "category": "classification", "question": "[synthetic] classification question 3?", "image_path": "synthetic/demo-008.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-012", "category": "diagnosis", "question": "[synthetic] diagnosis question 3?", "image_path": "synthetic/demo-012.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-015", "category": "localization", "question": "[synthetic] localization question 3?", "image_path": "synthetic/demo-015.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-004", "category": "detection", "question": "[synthetic] detection question 4?", "image_path": "synthetic/demo-004.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-009", "category": "classification", "question": "[synthetic] classification question 4?", "image_path": "synthetic/demo-009.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-016", "category": "localization", "question": "[synthetic] localization question 4?", "image_path": "synthetic/demo-016.png", "gold_answer": "A", "metadata": {"synthetic": true}}
+{"case_id": "demo-005", "category": "detection", "question": "[synthetic] detection question 5?", "image_path": "synthetic/demo-005.png", "gold_answer": "A", "metadata": {"synthetic": true}}
