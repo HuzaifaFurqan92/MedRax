@@ -17,13 +17,54 @@ def _load_and_check(path_str: str):
     return src, exp, diags
 
 
+def _live(p, ns) -> int:
+    """Run the plan against a live case stream; print metrics and expectation outcomes."""
+    import json
+
+    from .backends import ScriptedBackend, build_medrax_backend
+    from .executor import run_live
+    from .telemetry import load_cases_jsonl
+
+    if not ns.cases:
+        print("[ERROR] 'live' needs --cases <file.jsonl>")
+        return 2
+    if ns.backend == "scripted":
+        if not ns.answers:
+            print("[ERROR] scripted backend needs --answers <file.json>")
+            return 2
+        backend = ScriptedBackend(json.loads(pathlib.Path(ns.answers).read_text(encoding="utf-8")))
+        workers = ns.workers or 4
+    else:
+        backend = build_medrax_backend(p)
+        workers = ns.workers or 1  # MedRAX tools load large models: stay serial unless told otherwise
+    try:
+        _ledger, report = run_live(p, load_cases_jsonl(ns.cases), backend, workers=workers)
+    except ValueError as exc:
+        print(f"[ERROR] {exc}")
+        return 2
+    print(f"Live run '{p.experiment_name}': backend={ns.backend}, workers={report.workers}, "
+          f"submitted={report.submitted}, skipped(category)={report.skipped_category}, "
+          f"skipped(duplicate)={report.skipped_duplicate}")
+    for cat, c in sorted(report.counts.items()):
+        print(f"  {cat}: {c['correct']}/{c['graded']} correct, {c['errors']} errors")
+    failed = False
+    for o in evaluate(p, dict(report.metrics)):
+        print(f"  Expect {o.metric}: {o.actual} {o.op} {o.threshold} -> {o.status}")
+        failed = failed or o.status == "FAIL"
+    return 3 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="medscript", description="MedScript DSL for MedRAX")
-    ap.add_argument("command", choices=["check", "plan", "emit", "run", "tree"])
+    ap.add_argument("command", choices=["check", "plan", "emit", "run", "tree", "live"])
     ap.add_argument("script", help="Path to .med script")
     ap.add_argument("results", nargs="?", default=None, help="Optional results JSON for 'run'")
     ap.add_argument("--vram", type=float, default=None, help="Available GPU VRAM in GB")
     ap.add_argument("--ram", type=float, default=None, help="Available system RAM in GB")
+    ap.add_argument("--cases", default=None, help="[live] JSON-lines file of cases")
+    ap.add_argument("--workers", type=int, default=None, help="[live] concurrent CaseWorkers (default 4 scripted, 1 medrax)")
+    ap.add_argument("--backend", choices=["scripted", "medrax"], default="scripted", help="[live] answer source")
+    ap.add_argument("--answers", default=None, help="[live, scripted] JSON {case_id: answer}")
 
     try:
         ns = ap.parse_args(argv if argv is not None else sys.argv[1:])
@@ -74,6 +115,9 @@ def main(argv: list[str] | None = None) -> int:
         print("# --- Emitted ChestAgentBench Command ---")
         print(f"python quickstart.py {emit_benchmark_flags(p)}")
         return 0
+
+    if cmd == "live":
+        return _live(p, ns)
 
     # cmd == "run"
     print(f"Running MedScript '{p.experiment_name}' (mock router + expectation evaluator)")
