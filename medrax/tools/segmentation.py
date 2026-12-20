@@ -20,6 +20,8 @@ from langchain_core.callbacks import (
 )
 from langchain_core.tools import BaseTool
 
+from medrax.utils.validation import validate_image_path
+
 
 class ChestXRaySegmentationInput(BaseModel):
     """Input schema for the Chest X-ray Segmentation Tool."""
@@ -230,6 +232,7 @@ class ChestXRaySegmentationTool(BaseTool):
     ) -> Tuple[Dict[str, Any], Dict]:
         """Run segmentation analysis for specified organs."""
         try:
+            validate_image_path(image_path)  # fail fast: clear error instead of a decoder traceback
             # Validate and get organ indices
             if organs:
                 organs = [o.strip() for o in organs]

@@ -191,7 +191,11 @@ def step_depth(step: ReasoningStep) -> int:
 
 
 def count_findings(step: ReasoningStep) -> int:
-    """Total findings in the subtree. Base case: no children. Termination as ``step_depth``."""
+    """Total findings in the subtree.
+
+    Ensures: result >= 0 and equals ``len(flatten_findings(step))``.
+    Termination: as ``step_depth`` (base case: a step with no children).
+    """
     return len(step.findings) + sum(count_findings(c) for c in step.children)
 
 
@@ -328,14 +332,20 @@ class AnalysisSession:
         return result
 
     def findings_for(self, tool_name: str) -> Tuple[ToolFinding, ...]:
-        """Findings produced by the tool ``tool_name`` (possibly empty), in order."""
+        """Findings produced by the tool ``tool_name``.
+
+        Ensures: a (possibly empty) tuple, in session order, all with ``tool_name`` equal to the argument.
+        """
         assert self._check_rep()
         result = tuple(f for f in self._all_findings() if f.tool_name == tool_name)
         assert self._check_rep()
         return result
 
     def depth(self) -> int:
-        """Depth of the deepest step tree; 0 for a session with no steps."""
+        """Depth of the deepest step tree.
+
+        Ensures: 0 for a session with no steps, otherwise >= 1.
+        """
         assert self._check_rep()
         result = max((step_depth(s) for s in self._steps), default=0)
         assert self._check_rep()
@@ -354,7 +364,12 @@ class AnalysisSession:
 
     @staticmethod
     def from_dict(data: Mapping[str, Any]) -> "AnalysisSession":
-        """Inverse of ``to_dict``. Raises ValueError on malformed input."""
+        """Inverse of ``to_dict``.
+
+        Requires: ``data`` has "question" and "image_path" and valid "steps".
+        Ensures: ``from_dict(s.to_dict()).to_dict() == s.to_dict()``.
+        Raises: ValueError on malformed input.
+        """
         try:
             session = AnalysisSession(data["question"], data["image_path"])
             for raw in data.get("steps", []):
