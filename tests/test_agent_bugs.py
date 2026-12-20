@@ -28,3 +28,36 @@ def test_bug1_two_log_writes_in_same_second_do_not_overwrite(tmp_path, monkeypat
     assert len(files) == 2, "second log silently overwrote the first"
     contents = {json.loads(f.read_text())[0]["content"] for f in files}
     assert contents == {"first", "second"}
+
+
+def test_bug2_failing_tool_does_not_crash_agent_loop(tmp_path):
+    """BUG-2: an exception inside a tool propagated out of the graph and killed the run."""
+    def boom(x: str) -> str:
+        raise RuntimeError("weights missing")
+
+    script = [
+        tool_call_message(("boom", {"x": "img.png"}, "c1")),
+        AIMessage(content="final answer"),
+    ]
+    agent = _agent(tmp_path, script, [make_tool("boom", boom)])
+    out = agent.workflow.invoke({"messages": [HumanMessage(content="q")]})
+    tool_msgs = [m for m in out["messages"] if isinstance(m, ToolMessage)]
+    assert len(tool_msgs) == 1
+    assert "weights missing" in tool_msgs[0].content
+    assert out["messages"][-1].content == "final answer"
+
+
+def test_unknown_tool_name_is_reported_not_raised(tmp_path):
+    """Characterisation test: documented behaviour that must NOT change."""
+    script = [tool_call_message(("nope", {}, "c1")), AIMessage(content="ok")]
+    agent = _agent(tmp_path, script, [make_tool("real", lambda x="": "r")])
+    out = agent.workflow.invoke({"messages": [HumanMessage(content="q")]})
+    tool_msgs = [m for m in out["messages"] if isinstance(m, ToolMessage)]
+    assert tool_msgs[0].content == "invalid tool, please retry"
+
+
+def test_bug3_has_tool_calls_rejects_empty_history_with_clear_error(tmp_path):
+    """BUG-3: empty message list raised an opaque IndexError."""
+    agent = _agent(tmp_path)
+    with pytest.raises(ValueError, match="at least one message"):
+        agent.has_tool_calls({"messages": []})

@@ -128,6 +128,8 @@ class Agent:
         Returns:
             bool: True if tool calls exist, False otherwise.
         """
+        if not state["messages"]:
+            raise ValueError("state must contain at least one message")
         response = state["messages"][-1]
         return len(response.tool_calls) > 0
 
@@ -150,7 +152,11 @@ class Agent:
                 print("\n....invalid tool....")
                 result = "invalid tool, please retry"
             else:
-                result = self.tools[call["name"]].invoke(call["args"])
+                try:
+                    result = self.tools[call["name"]].invoke(call["args"])
+                except Exception as exc:  # noqa: BLE001 - agent boundary: a tool failure must not end the run
+                    print(f"\n....tool '{call['name']}' failed: {exc!r}")
+                    result = f"tool error ({type(exc).__name__}): {exc}"
 
             results.append(
                 ToolMessage(
