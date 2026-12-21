@@ -1,0 +1,9 @@
+// Deliberately failing expectation against MedRAX Table 1 (classification = 0.629)
+experiment medrax_fail_demo {
+    model "gpt-4o" temperature 0.2;
+    use classifier;
+    benchmark chestagentbench cases 20;
+    categories classification;
+    expect classification >= 0.65;
+}
+
