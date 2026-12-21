@@ -3,19 +3,25 @@
 Course mapping: preconditions and postconditions (W4), assertions / avoiding
 debugging (W5), static checking (W2).
 """
+
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Iterable, Mapping, Tuple, Union
 
-__all__ = ["ALLOWED_IMAGE_EXTENSIONS", "validate_image_path", "validate_bbox", "validate_probabilities"]
+__all__ = [
+    "ALLOWED_IMAGE_EXTENSIONS",
+    "validate_image_path",
+    "validate_bbox",
+    "validate_probabilities",
+]
 
-ALLOWED_IMAGE_EXTENSIONS: Tuple[str, ...] = (".jpg", ".jpeg", ".png")
+ALLOWED_IMAGE_EXTENSIONS: tuple[str, ...] = (".jpg", ".jpeg", ".png")
 
 
 def validate_image_path(
-    path: Union[str, Path], allowed: Iterable[str] = ALLOWED_IMAGE_EXTENSIONS
+    path: str | Path, allowed: Iterable[str] = ALLOWED_IMAGE_EXTENSIONS
 ) -> Path:
     """Check that ``path`` names an existing image file of an allowed type.
 
@@ -41,8 +47,8 @@ def validate_image_path(
 
 
 def validate_bbox(
-    box: Tuple[float, float, float, float], width: float, height: float
-) -> Tuple[float, float, float, float]:
+    box: tuple[float, float, float, float], width: float, height: float
+) -> tuple[float, float, float, float]:
     """Check an ``(x_min, y_min, x_max, y_max)`` box lies inside a ``width x height`` image.
 
     Requires: ``width`` and ``height`` are > 0.
@@ -68,6 +74,10 @@ def validate_probabilities(scores: Mapping[str, float]) -> Mapping[str, float]:
     Raises: ValueError naming the first offending entry.
     """
     for name, value in scores.items():
-        if not isinstance(value, (int, float)) or not math.isfinite(value) or not 0.0 <= value <= 1.0:
+        if (
+            not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or not 0.0 <= value <= 1.0
+        ):
             raise ValueError(f"score for '{name}' is not a probability in [0, 1]: {value!r}")
     return scores
