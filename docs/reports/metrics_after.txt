@@ -1,6 +1,8 @@
 label: after (develop)
-ruff_errors: 125
+ruff_agent_utils: 7
+ruff_entrypoints(main,quickstart,interface): 55
+ruff_two_tools(classification,segmentation): 53
+ruff_total_same_files: 115
 ruff_B006_mutable_defaults: 0
-ruff_BLE001_blind_except: 5
-mypy_errors_agent_utils: Success: no issues found in 5 source files
-tests_collected: 96 tests collected in 0.32s
+mypy_agent_utils: Success: no issues found in 5 source files
+tests_outside_ACE_experiments: 189 tests collected in 0.43s
